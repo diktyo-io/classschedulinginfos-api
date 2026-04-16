@@ -1,0 +1,2 @@
+# classschedulinginfos-api
+
