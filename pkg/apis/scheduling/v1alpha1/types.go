@@ -17,7 +17,7 @@ const (
 // +k8s:deepcopy-gen:interfaces=k8s.io/apimachinery/pkg/runtime.Object
 // +kubebuilder:resource:scope=Cluster,shortName=csi
 
-// ClassSchedulingInfo stores per-class node scheduling information for a given AppClass classification.
+// ClassSchedulingInfo stores per-class node scheduling information for scheduling decisions.
 // +protobuf=true
 type ClassSchedulingInfo struct {
 	metav1.TypeMeta `json:",inline"`
@@ -36,22 +36,26 @@ type ClassSchedulingInfo struct {
 }
 
 // ClassSchedulingInfoSpec represents the spec of a ClassSchedulingInfo resource.
-// Either SingleMap or DoubleMap must be present.
+// At least one of SingleMap or DoubleMap must be present.
 // +protobuf=true
 type ClassSchedulingInfoSpec struct {
-	// Classification is the name of the AppClass CR this resource refers to.
-	// +required
-	Classification string `json:"classification" protobuf:"bytes,1,opt,name=classification"`
-
-	// SingleMap maps class keys of the AppClass CR to node scheduling topology information.
-	// Mutually exclusive with DoubleMap.
+	// ConstrainedClasses lists the "classification:class@scope" keys present in SingleMap.
+	// Used as a scheduler index.
 	// +optional
-	SingleMap map[string]TopologyInfo `json:"singlemap,omitempty" protobuf:"bytes,2,rep,name=singlemap"`
+	ConstrainedClasses []string `json:"constrainedClasses,omitempty" protobuf:"bytes,1,rep,name=constrainedClasses"`
 
-	// DoubleMap maps class keys of the AppClass CR to per-peer scheduling topology information.
-	// Mutually exclusive with SingleMap.
+	// ConstrainedInterClasses lists the "class@scope" keys present at any level in DoubleMap.
+	// Used as a scheduler index.
 	// +optional
-	DoubleMap map[string]DoubleMapEntry `json:"doublemap,omitempty" protobuf:"bytes,3,rep,name=doublemap"`
+	ConstrainedInterClasses []string `json:"constrainedInterClasses,omitempty" protobuf:"bytes,2,rep,name=constrainedInterClasses"`
+
+	// SingleMap maps "classification:class@scope" keys to node scheduling topology information.
+	// +optional
+	SingleMap map[string]TopologyInfo `json:"singlemap,omitempty" protobuf:"bytes,3,rep,name=singlemap"`
+
+	// DoubleMap maps "scope_class@scope" keys to a map of "peer_class@scope" keys to topology info.
+	// +optional
+	DoubleMap map[string]map[string]TopologyInfo `json:"doublemap,omitempty" protobuf:"bytes,4,rep,name=doublemap"`
 }
 
 // TopologyInfo holds node lists describing scheduling preferences for a given class.
@@ -76,26 +80,6 @@ type TopologyInfo struct {
 	// Discouraged lists nodes where this class should not be scheduled (superset of Denied, inverse of Preferred).
 	// +required
 	Discouraged []string `json:"discouraged" protobuf:"bytes,5,rep,name=discouraged"`
-}
-
-// DoubleMapEntry holds per-peer topology information for a class key.
-// +protobuf=true
-type DoubleMapEntry struct {
-	// Peers maps peer AppClass classification names to their class-to-topology mappings.
-	// +required
-	Peers map[string]PeerClassInfo `json:"peers" protobuf:"bytes,1,rep,name=peers"`
-}
-
-// PeerClassInfo holds the classification and singlemap for a peer AppClass.
-// +protobuf=true
-type PeerClassInfo struct {
-	// Classification is the peer AppClass CR name.
-	// +required
-	Classification string `json:"classification" protobuf:"bytes,1,opt,name=classification"`
-
-	// SingleMap maps class keys of the peer AppClass CR to node scheduling topology information.
-	// +required
-	SingleMap map[string]TopologyInfo `json:"singlemap" protobuf:"bytes,2,rep,name=singlemap"`
 }
 
 // ClassSchedulingInfoStatus defines the observed state of ClassSchedulingInfo.

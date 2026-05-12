@@ -23,11 +23,16 @@ spec:
           properties:
             spec:
               type: object
-              required: ["classification"]
               properties:
-                classification: # appclass CR
-                  type: string
-                singlemap: # Map of class keys of the appclass CR
+                constrainedClasses: # class@scope keys present in the singlemap (scheduler index)
+                  type: array
+                  items:
+                    type: string
+                constrainedInterClasses: # class@scope keys present at any level in the doublemap (scheduler index)
+                  type: array
+                  items:
+                    type: string
+                singlemap: # Map of "classification:class@scope" keys to scheduling info
                   type: object
                   minProperties: 1
                   additionalProperties:
@@ -54,50 +59,37 @@ spec:
                         type: array
                         items: # nodes where class should not be scheduled, a superset of denied, the inverse of preferred
                           type: string
-                doublemap: # Map of class key of appclass CR to Maps of class keys of potentially different appclass CRs
+                doublemap: # Map of scope_class@scope to peer scheduling info
                   type: object
                   minProperties: 1
-                  additionalProperties:
+                  additionalProperties: # keyed by scope_class@scope
                     type: object
-                    required: ["peers"]
-                    properties:
-                      peers: # Map of classifications (appclass CR) to Map of class keys
-                        type: object
-                        minProperties: 1
-                        additionalProperties:
-                          type: object
-                          required: ["classification", "singlemap"]
-                          properties:
-                            classification: # appclass CR
-                              type: string
-                            singlemap: # Map of class keys of the secondary appclass CR
-                              type: object
-                              minProperties: 1
-                              additionalProperties:
-                                type: object
-                                required: ["scheduled", "allowed", "denied", "preferred", "discouraged"]
-                                properties:
-                                  scheduled: # nodes where class is scheduled
-                                    type: array
-                                    items:
-                                      type: string
-                                  allowed: # nodes where class may be scheduled
-                                    type: array
-                                    items:
-                                      type: string
-                                  denied:
-                                    type: array
-                                    items: # nodes where class must not be scheduled, the inverse of allowed
-                                      type: string
-                                  preferred:
-                                    type: array
-                                    items: # nodes where class should be scheduled, a subset of allowed
-                                      type: string
-                                  discouraged:
-                                    type: array
-                                    items: # nodes where class should not be scheduled, a superset of denied, the inverse of preferred
-                                      type: string
-              oneOf:
+                    minProperties: 1
+                    additionalProperties: # keyed by peer_class@scope (same structure as singlemap entries)
+                      type: object
+                      required: ["scheduled", "allowed", "denied", "preferred", "discouraged"]
+                      properties:
+                        scheduled:
+                          type: array
+                          items:
+                            type: string
+                        allowed:
+                          type: array
+                          items:
+                            type: string
+                        denied:
+                          type: array
+                          items:
+                            type: string
+                        preferred:
+                          type: array
+                          items:
+                            type: string
+                        discouraged:
+                          type: array
+                          items:
+                            type: string
+              anyOf:
                 - required: ["singlemap"]
                 - required: ["doublemap"]
             status:
