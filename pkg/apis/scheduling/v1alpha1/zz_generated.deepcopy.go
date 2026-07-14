@@ -100,6 +100,11 @@ func (in *ClassSchedulingInfoSpec) DeepCopyInto(out *ClassSchedulingInfoSpec) {
 		*out = make([]string, len(*in))
 		copy(*out, *in)
 	}
+	if in.UnconstrainedClasses != nil {
+		in, out := &in.UnconstrainedClasses, &out.UnconstrainedClasses
+		*out = make([]string, len(*in))
+		copy(*out, *in)
+	}
 	if in.SingleMap != nil {
 		in, out := &in.SingleMap, &out.SingleMap
 		*out = make(map[string]TopologyInfo, len(*in))
