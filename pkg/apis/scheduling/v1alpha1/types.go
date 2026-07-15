@@ -45,9 +45,17 @@ type ClassSchedulingInfoSpec struct {
 	ConstrainedClasses []string `json:"constrainedClasses,omitempty" protobuf:"bytes,1,rep,name=constrainedClasses"`
 
 	// ConstrainedInterClasses lists the "class@scope" keys present at any level in DoubleMap.
+	// This is an overapproximation: it includes both primary (outer doublemap key) and secondary
+	// (peer/inner) classes. Secondary classes have no outer doublemap entry by design.
 	// Used as a scheduler index.
 	// +optional
 	ConstrainedInterClasses []string `json:"constrainedInterClasses,omitempty" protobuf:"bytes,2,rep,name=constrainedInterClasses"`
+
+	// UnconstrainedClasses lists "classification:class@scope" keys that have been observed but
+	// are not covered by any constraint (neither singlemap nor doublemap entry). A pod whose
+	// class-keys are all in this set is unconditionally schedulable by ClassScheduling.
+	// +optional
+	UnconstrainedClasses []string `json:"unconstrainedClasses,omitempty" protobuf:"bytes,5,rep,name=unconstrainedClasses"`
 
 	// SingleMap maps "classification:class@scope" keys to node scheduling topology information.
 	// +optional
